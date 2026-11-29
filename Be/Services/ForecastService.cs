@@ -312,24 +312,24 @@ namespace Be.Services
         }
 
         // Lấy trạng thái và dự báo mới nhất của nhiều tỉnh
+
         public async Task<List<LatestForecastBatchItemResponse>> GetLatestForecastsAsync(
             List<int> provinceIds)
         {
-            // Kiểm tra danh sách đầu vào
             if (provinceIds == null || provinceIds.Count == 0)
-                throw new ArgumentException("Danh sách ProvinceId không được để trống.");
+                throw new ArgumentException(
+                    "Danh sách ProvinceId không được để trống.");
 
             if (provinceIds.Any(id => id <= 0))
-                throw new ArgumentException("Tất cả ProvinceId phải lớn hơn 0.");
+                throw new ArgumentException(
+                    "Tất cả ProvinceId phải lớn hơn 0.");
 
-            // Loại bỏ ProvinceId trùng lặp
             var uniqueProvinceIds = provinceIds.Distinct().ToList();
 
             var results = new List<LatestForecastBatchItemResponse>();
 
             foreach (var provinceId in uniqueProvinceIds)
             {
-                // Kiểm tra tỉnh có tồn tại
                 var province = await _context.Provinces
                     .FirstOrDefaultAsync(p => p.ProvinceId == provinceId);
 
@@ -341,6 +341,8 @@ namespace Be.Services
                         ProvinceName = null,
                         ProvinceExists = false,
                         HasForecast = false,
+                        IsProcessing = false,
+                        LastUpdatedAt = null,
                         Message = "Không tìm thấy tỉnh/thành phố.",
                         Forecast = null
                     });
@@ -348,7 +350,10 @@ namespace Be.Services
                     continue;
                 }
 
-                // Lấy dự báo mới nhất của tỉnh
+                // Kiểm tra tỉnh có đang được xử lý dự báo không
+                bool isProcessing = _activeForecasts.ContainsKey(provinceId);
+
+                // Lấy dữ liệu dự báo gần nhất
                 var forecast = await GetLatestForecastAsync(provinceId);
 
                 if (forecast == null)
@@ -359,27 +364,35 @@ namespace Be.Services
                         ProvinceName = province.ProvinceName,
                         ProvinceExists = true,
                         HasForecast = false,
-                        Message = "Tỉnh/thành phố chưa có dữ liệu dự báo.",
+                        IsProcessing = isProcessing,
+                        LastUpdatedAt = null,
+                        Message = isProcessing
+                            ? "Đang xử lý dự báo lần đầu."
+                            : "Tỉnh/thành phố chưa có dữ liệu dự báo.",
                         Forecast = null
                     });
 
                     continue;
                 }
 
-                // Tỉnh đã có dữ liệu dự báo
                 results.Add(new LatestForecastBatchItemResponse
                 {
                     ProvinceId = provinceId,
                     ProvinceName = province.ProvinceName,
                     ProvinceExists = true,
                     HasForecast = true,
-                    Message = "Đã có dữ liệu dự báo.",
+                    IsProcessing = isProcessing,
+                    LastUpdatedAt = forecast.CreatedAt,
+                    Message = isProcessing
+                        ? "Đang cập nhật dự báo. Dữ liệu hiện tại là lần dự báo thành công gần nhất."
+                        : "Đã có dữ liệu dự báo.",
                     Forecast = forecast
                 });
             }
-            // Trả về danh sách trạng thái và dự báo của các tỉnh
+
             return results;
         }
+
 
         public async Task<ForecastHistoryResponse> GetForecastHistoryAsync(
             int provinceId,

@@ -2,6 +2,7 @@ using Be.Data;
 using Be.Services;
 using Be.Services.Interfaces;
 using Be.BackgroundServices;
+using Be.Middlewares;
 using Be.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -98,6 +99,10 @@ var app = builder.Build();
 // ==========================================
 // 7. CẤU HÌNH MIDDLEWARE
 // ==========================================
+
+// Xử lý lỗi tập trung cho toàn bộ API
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

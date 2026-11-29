@@ -163,7 +163,6 @@ namespace Be.Services
                     throw new InvalidOperationException(
                         "Nhiệt độ dự báo có giá trị không hợp lệ.");
                 }
-
                 // 8. Tao ForecastRun
                 watch.Restart();
 
@@ -180,29 +179,47 @@ namespace Be.Services
                     CurrentShortwaveRadiation = currentWeather.ShortwaveRadiation
                 };
 
-                _context.ForecastRuns.Add(forecastRun);
+                // Transaction đảm bảo ForecastRun và ForecastDetails
+                // được lưu thành công cùng nhau hoặc rollback toàn bộ.
+                await using var transaction =
+                    await _context.Database.BeginTransactionAsync();
 
-                await _context.SaveChangesAsync();
+                try
+                {
+                    // Lưu ForecastRun trước để lấy ForecastRunId
+                    _context.ForecastRuns.Add(forecastRun);
 
-                // 9. Tao 24 ForecastDetails
-                var forecastDetails = pythonResult.Predictions
-                    .Select(p => new ForecastDetail
-                    {
-                        ForecastRunId = forecastRun.ForecastRunId,
-                        ForecastTime = p.ForecastTime,
-                        PredictedTemperature = p.PredictedTemperature
-                    })
-                    .ToList();
+                    await _context.SaveChangesAsync();
 
-                _context.ForecastDetails.AddRange(forecastDetails);
+                    // 9. Tao 24 ForecastDetails
+                    var forecastDetails = pythonResult.Predictions
+                        .Select(p => new ForecastDetail
+                        {
+                            ForecastRunId = forecastRun.ForecastRunId,
+                            ForecastTime = p.ForecastTime,
+                            PredictedTemperature = p.PredictedTemperature
+                        })
+                        .ToList();
 
-                await _context.SaveChangesAsync();
+                    _context.ForecastDetails.AddRange(forecastDetails);
+
+                    await _context.SaveChangesAsync();
+
+                    // Chỉ commit khi cả ForecastRun và 24 ForecastDetails đã lưu
+                    await transaction.CommitAsync();
+                }
+                catch
+                {
+                    // Có lỗi thì rollback toàn bộ dữ liệu của lần dự báo
+                    await transaction.RollbackAsync();
+
+                    throw;
+                }
 
                 watch.Stop();
 
                 Console.WriteLine(
                     $"[PERFORMANCE] SQL Save: {watch.ElapsedMilliseconds} ms");
-
                 // 10. Tao response
                 var response = new ForecastResponse
                 {

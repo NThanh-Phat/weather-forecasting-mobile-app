@@ -1,9 +1,11 @@
 using Be.Data;
 using Be.Services;
 using Be.Services.Interfaces;
+using Be.BackgroundServices;
 using Be.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +31,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IProvinceService, ProvinceService>();
 builder.Services.AddScoped<IOpenMeteoService, OpenMeteoService>();
 builder.Services.AddScoped<IForecastService, ForecastService>();
+
+var enableForecastBackgroundService =
+    builder.Configuration.GetValue<bool>(
+        "ForecastBackgroundService:Enabled"
+    );
+
+if (enableForecastBackgroundService)
+{
+    builder.Services.AddHostedService<ForecastBackgroundService>();
+}
 // ==========================================
 // 4. CẤU HÌNH OPEN-METEO
 // ==========================================

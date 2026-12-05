@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'state/app_controller.dart';
-import 'screens/app_screens.dart';
+
+import 'screens/overview/overview_screen.dart';
+import 'screens/places/places_screen.dart';
+import 'screens/search/search_screen.dart';
+import 'screens/settings/settings_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

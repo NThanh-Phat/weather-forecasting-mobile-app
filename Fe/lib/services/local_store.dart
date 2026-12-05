@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +7,7 @@ import '../models/weather_models.dart';
 class LocalStore {
   static const String _idsKey = 'saved_province_ids';
   static const String _selectedKey = 'selected_province_id';
+  static const String _provincesKey = 'cached_provinces';
 
   // Lấy danh sách tỉnh/thành phố đã lưu
   Future<List<int>> getSavedIds() async {
@@ -20,7 +20,7 @@ class LocalStore {
         [];
   }
 
-  // Lưu danh sách tỉnh/thành phố
+  // Lưu danh sách tỉnh/thành phố đã lưu
   Future<void> saveIds(List<int> ids) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -44,11 +44,52 @@ class LocalStore {
     await prefs.setInt(_selectedKey, id);
   }
 
+  // Lưu danh sách tỉnh/thành phố vào cache
+  Future<void> saveProvinces(List<Province> provinces) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final data = provinces
+        .map((province) => province.toJson())
+        .toList();
+
+    await prefs.setString(
+      _provincesKey,
+      jsonEncode(data),
+    );
+  }
+
+  // Đọc danh sách tỉnh/thành phố từ cache
+  Future<List<Province>> getProvinces() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final raw = prefs.getString(_provincesKey);
+
+    if (raw == null) return [];
+
+    try {
+      final data = jsonDecode(raw) as List<dynamic>;
+
+      return data
+          .map(
+            (item) =>
+            Province.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+      )
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
   // Lưu dữ liệu dự báo theo mã tỉnh
-  Future<void> saveForecast(
-      int provinceId,
-      ForecastSnapshot forecast,
-      ) async {
+  Future<void> saveForecast(int provinceId,
+      ForecastSnapshot forecast,) async {
+    final temperature = forecast.currentWeather.temperature;
+
+    // Không ghi đè cache bằng dữ liệu thiếu nhiệt độ
+    if (temperature == null || !temperature.isFinite) return;
+
     final prefs = await SharedPreferences.getInstance();
 
     final data = forecast.toJson();
@@ -75,7 +116,14 @@ class LocalStore {
 
       data['provinceId'] ??= provinceId;
 
-      return ForecastSnapshot.fromJson(data);
+      final forecast = ForecastSnapshot.fromJson(data);
+      final temperature = forecast.currentWeather.temperature;
+
+      if (temperature == null || !temperature.isFinite) {
+        return null;
+      }
+
+      return forecast;
     } catch (_) {
       return null;
     }

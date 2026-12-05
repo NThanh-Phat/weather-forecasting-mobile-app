@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 
 import 'dart:convert';
 
@@ -26,6 +28,32 @@ class ApiService {
 
   ApiService({http.Client? client})
       : _client = client ?? http.Client();
+
+  Future<http.Response> _handleRequest(
+      Future<http.Response> request,
+      ) async {
+    try {
+      return await request;
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        errorCode: 'REQUEST_TIMEOUT',
+        message: 'Máy chủ phản hồi quá lâu. Vui lòng thử lại.',
+      );
+    } on SocketException {
+      throw const ApiException(
+        statusCode: 503,
+        errorCode: 'CONNECTION_ERROR',
+        message: 'Không thể kết nối máy chủ. Vui lòng kiểm tra kết nối Internet.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        statusCode: 503,
+        errorCode: 'CONNECTION_ERROR',
+        message: 'Không thể kết nối máy chủ. Vui lòng thử lại.',
+      );
+    }
+  }
 
   Uri _uri(String path, [Map<String, String>? queryParameters]) {
     return Uri.parse('${ApiConfig.baseUrl}$path')
@@ -64,9 +92,11 @@ class ApiService {
   // Lấy danh sách tỉnh/thành phố từ Backend
   // API trả về một JSON array trực tiếp, không có data wrapper.
   Future<List<Province>> getProvinces() async {
-    final response = await _client
+    final response = await _handleRequest(
+        _client
         .get(_uri('/api/Provinces'))
-        .timeout(ApiConfig.receiveTimeout);
+        .timeout(ApiConfig.receiveTimeout)
+    );
 
     final body = _decodeResponse(response);
 
@@ -89,13 +119,15 @@ class ApiService {
 
   // Tạo dự báo mới cho một tỉnh/thành phố
   Future<ForecastSnapshot> createForecast(int provinceId) async {
-    final response = await _client
-        .post(
-      _uri('/api/forecasts'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'provinceId': provinceId}),
+    final response = await _handleRequest(
+        _client
+            .post(
+          _uri('/api/forecasts'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'provinceId': provinceId}),
     )
-        .timeout(ApiConfig.receiveTimeout);
+        .timeout(ApiConfig.receiveTimeout)
+    );
 
     final body = _decodeResponse(response);
 
@@ -118,9 +150,10 @@ class ApiService {
 
   // Lấy dự báo mới nhất của một tỉnh/thành phố
   Future<ForecastSnapshot> getLatestForecast(int provinceId) async {
-    final response = await _client
-        .get(_uri('/api/forecasts/latest/$provinceId'))
-        .timeout(ApiConfig.receiveTimeout);
+    final response = await _handleRequest(
+        _client
+            .get(_uri('/api/forecasts/latest/$provinceId'))
+            .timeout(ApiConfig.receiveTimeout));
 
     final body = _decodeResponse(response);
 
@@ -154,9 +187,11 @@ class ApiService {
       },
     );
 
-    final response = await _client
-        .get(uri)
-        .timeout(ApiConfig.receiveTimeout);
+    final response = await _handleRequest(
+        _client
+            .get(uri)
+            .timeout(ApiConfig.receiveTimeout)
+    );
 
     final body = _decodeResponse(response);
 
@@ -182,15 +217,17 @@ class ApiService {
       );
     }
 
-    final response = await _client
-        .get(
-      _uri('/api/forecasts/history', {
-        'provinceId': provinceId.toString(),
-        'page': page.toString(),
-        'pageSize': pageSize.toString(),
-      }),
-    )
-        .timeout(ApiConfig.receiveTimeout);
+    final response = await _handleRequest(
+        _client
+              .get(
+            _uri('/api/forecasts/history', {
+              'provinceId': provinceId.toString(),
+              'page': page.toString(),
+              'pageSize': pageSize.toString(),
+            }),
+          )
+              .timeout(ApiConfig.receiveTimeout)
+    );
 
     final body = _decodeResponse(response);
 
@@ -203,9 +240,11 @@ class ApiService {
   Future<ForecastSnapshot> getForecastDetail(
       int forecastRunId,
       ) async {
-    final response = await _client
-        .get(_uri('/api/forecasts/$forecastRunId'))
-        .timeout(ApiConfig.receiveTimeout);
+    final response = await _handleRequest(
+        _client
+            .get(_uri('/api/forecasts/$forecastRunId'))
+            .timeout(ApiConfig.receiveTimeout)
+    );
 
     final body = _decodeResponse(response);
 

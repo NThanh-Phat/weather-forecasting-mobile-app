@@ -6,6 +6,7 @@ class AppBarAction extends StatelessWidget {
   final VoidCallback onPressed;
 
   const AppBarAction({
+    super.key,
     required this.icon,
     required this.tooltip,
     required this.onPressed,
@@ -13,10 +14,18 @@ class AppBarAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      icon: Icon(icon, color: const Color(0xFF52647D), size: 21),
+      icon: Icon(
+        icon,
+        color: colorScheme.onSurfaceVariant,
+        size: 21,
+      ),
     );
   }
 }

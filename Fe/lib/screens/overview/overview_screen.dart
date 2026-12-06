@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../state/app_controller.dart';
 import '../../models/weather_models.dart';
 import '../../theme/app_colors.dart';
@@ -47,6 +48,10 @@ class OverviewScreen extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
+        final colorScheme = Theme
+            .of(context)
+            .colorScheme;
+
         final province = controller.selectedProvince;
         final forecast = controller.selectedForecast;
         final current = forecast?.currentWeather;
@@ -56,29 +61,33 @@ class OverviewScreen extends StatelessWidget {
             controller.loadingProvinces && controller.provinces.isEmpty;
 
         return Scaffold(
-          backgroundColor: AppColors.pageBg,
+          backgroundColor: Theme
+              .of(context)
+              .scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: AppColors.pageBg,
+            backgroundColor: Theme
+                .of(context)
+                .scaffoldBackgroundColor,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             titleSpacing: 20,
-            title: const Column(
+            title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'VietWeather',
                   style: TextStyle(
-                    color: Color(0xFF172B4D),
+                    color: colorScheme.onSurface,
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'Tổng quan thời tiết',
                   style: TextStyle(
-                    color: Color(0xFF7A8799),
+                    color: colorScheme.onSurfaceVariant,
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                   ),
@@ -105,27 +114,35 @@ class OverviewScreen extends StatelessWidget {
             ],
           ),
           body: isInitialLoading
-              ? _loadingState('Đang tải dữ liệu...')
+              ? _loadingState(context, 'Đang tải dữ liệu...')
               : province == null
-              ? _emptyState()
+              ? _emptyState(context)
               : !hasCachedWeather && controller.refreshing
-              ? _loadingState('Đang tải dữ liệu thời tiết...')
+              ? _loadingState(
+            context,
+            'Đang tải dữ liệu thời tiết...',
+          )
               : !hasCachedWeather && controller.noWeatherData
-              ? _noWeatherState()
+              ? _noWeatherState(context)
               : RefreshIndicator(
-            color: AppColors.blue,
+            color: colorScheme.primary,
             onRefresh: controller.refreshSelected,
             child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 30),
+              physics:
+              const AlwaysScrollableScrollPhysics(),
+              padding:
+              const EdgeInsets.fromLTRB(18, 10, 18, 30),
               children: [
-                _locationHeader(province.provinceName),
+                _locationHeader(
+                  context,
+                  province.provinceName,
+                ),
                 const SizedBox(height: 14),
                 if (controller.connectionError)
-                  _offlineNotice()
+                  _offlineNotice(context)
                 else
                   if (controller.refreshing)
-                    _updatingNotice(),
+                    _updatingNotice(context),
                 if (controller.connectionError ||
                     controller.refreshing)
                   const SizedBox(height: 14),
@@ -136,6 +153,7 @@ class OverviewScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 25),
                 _sectionHeader(
+                  context,
                   'Dự báo 24 giờ tới',
                   'Theo từng giờ',
                 ),
@@ -143,6 +161,7 @@ class OverviewScreen extends StatelessWidget {
                 _forecastList(forecast),
                 const SizedBox(height: 25),
                 _sectionHeader(
+                  context,
                   'Thông số thời tiết',
                   'Dữ liệu hiện tại',
                 ),
@@ -158,7 +177,8 @@ class OverviewScreen extends StatelessWidget {
                   children: [
                     MetricCard(
                       title: 'Độ ẩm tương đối',
-                      value: current?.relativeHumidity == null
+                      value:
+                      current?.relativeHumidity == null
                           ? '--'
                           : '${current!.relativeHumidity!.toStringAsFixed(1)}%',
                       icon: Icons.water_drop_outlined,
@@ -180,7 +200,8 @@ class OverviewScreen extends StatelessWidget {
                     ),
                     MetricCard(
                       title: 'Bức xạ sóng ngắn',
-                      value: current?.shortwaveRadiation == null
+                      value:
+                      current?.shortwaveRadiation == null
                           ? '--'
                           : '${current!.shortwaveRadiation!.toStringAsFixed(
                           1)} W/m²',
@@ -190,6 +211,7 @@ class OverviewScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 _sectionHeader(
+                  context,
                   'Biểu đồ nhiệt độ',
                   'Dự báo 24 giờ',
                 ),
@@ -204,8 +226,8 @@ class OverviewScreen extends StatelessWidget {
                     child: Text(
                       'Cập nhật lúc ${_formatDateTime(forecast.createdAt)}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF8793A5),
+                      style: TextStyle(
+                        color: colorScheme.onSurfaceVariant,
                         fontSize: 10,
                       ),
                     ),
@@ -219,19 +241,23 @@ class OverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _locationHeader(String provinceName) {
+  Widget _locationHeader(BuildContext context, String provinceName) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Row(
       children: [
         Container(
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFFE6F0FF),
+            color: colorScheme.primaryContainer,
             borderRadius: BorderRadius.circular(13),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.location_on_outlined,
-            color: AppColors.blue,
+            color: colorScheme.onPrimaryContainer,
             size: 20,
           ),
         ),
@@ -240,10 +266,10 @@ class OverviewScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Địa điểm đang xem',
                 style: TextStyle(
-                  color: Color(0xFF8995A6),
+                  color: colorScheme.onSurfaceVariant,
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
                 ),
@@ -253,8 +279,8 @@ class OverviewScreen extends StatelessWidget {
                 provinceName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF172B4D),
+                style: TextStyle(
+                  color: colorScheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                 ),
@@ -265,19 +291,23 @@ class OverviewScreen extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.lineColor),
+            border: Border.all(color: colorScheme.outlineVariant),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.calendar_today_outlined, size: 12, color: AppColors.blue),
-              SizedBox(width: 6),
+              Icon(
+                Icons.calendar_today_outlined,
+                size: 12,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 6),
               Text(
                 'Hôm nay',
                 style: TextStyle(
-                  color: Color(0xFF53647A),
+                  color: colorScheme.onSurfaceVariant,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),
@@ -289,23 +319,33 @@ class OverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _offlineNotice() {
+  Widget _offlineNotice(BuildContext context) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3E8),
+        color: colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFFD9B5)),
+        border: Border.all(
+          color: colorScheme.error.withValues(alpha: 0.25),
+        ),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.cloud_off_outlined, color: Color(0xFFB76518), size: 19),
-          SizedBox(width: 9),
+          Icon(
+            Icons.cloud_off_outlined,
+            color: colorScheme.onErrorContainer,
+            size: 19,
+          ),
+          const SizedBox(width: 9),
           Expanded(
             child: Text(
               'Không thể cập nhật dữ liệu thời tiết. Đang hiển thị dữ liệu đã lưu.',
               style: TextStyle(
-                color: Color(0xFF925014),
+                color: colorScheme.onErrorContainer,
                 fontSize: 11,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
@@ -317,28 +357,32 @@ class OverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _updatingNotice() {
+  Widget _updatingNotice(BuildContext context) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF2FF),
+        color: colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Row(
+      child: Row(
         children: [
           SizedBox(
             width: 15,
             height: 15,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppColors.blue,
+              color: colorScheme.primary,
             ),
           ),
-          SizedBox(width: 9),
+          const SizedBox(width: 9),
           Text(
             'Đang cập nhật dữ liệu thời tiết...',
             style: TextStyle(
-              color: AppColors.blue,
+              color: colorScheme.onPrimaryContainer,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -348,15 +392,21 @@ class OverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionHeader(String title, String subtitle) {
+  Widget _sectionHeader(BuildContext context,
+      String title,
+      String subtitle,) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFF172B4D),
+            style: TextStyle(
+              color: colorScheme.onSurface,
               fontSize: 16,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.2,
@@ -365,8 +415,8 @@ class OverviewScreen extends StatelessWidget {
         ),
         Text(
           subtitle,
-          style: const TextStyle(
-            color: Color(0xFF8A96A7),
+          style: TextStyle(
+            color: colorScheme.onSurfaceVariant,
             fontSize: 10,
             fontWeight: FontWeight.w500,
           ),
@@ -375,42 +425,50 @@ class OverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _loadingState(String message) {
+  Widget _loadingState(BuildContext context, String message) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: AppColors.blue),
+          CircularProgressIndicator(color: colorScheme.primary),
           const SizedBox(height: 16),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.black54),
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
           ),
         ],
       ),
     );
   }
 
-  Widget _emptyState() {
+  Widget _emptyState(BuildContext context) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.location_off_outlined,
               size: 48,
-              color: AppColors.blue,
+              color: colorScheme.primary,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Không thể cập nhật dữ liệu thời tiết',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF34445B),
+                color: colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 14),
@@ -427,26 +485,30 @@ class OverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _connectionErrorState() {
+  Widget _connectionErrorState(BuildContext context) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_outlined,
               size: 52,
-              color: AppColors.blue,
+              color: colorScheme.primary,
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Không thể cập nhật dữ liệu thời tiết',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF34445B),
+                color: colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 16),
@@ -464,32 +526,39 @@ class OverviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _noWeatherState() {
+  Widget _noWeatherState(BuildContext context) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_queue_outlined,
               size: 52,
-              color: AppColors.blue,
+              color: colorScheme.primary,
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Không có dữ liệu thời tiết',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF34445B),
+                color: colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Vui lòng thử cập nhật lại sau.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.black54, fontSize: 12),
+              style: TextStyle(
+                color: colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -557,7 +626,11 @@ class OverviewScreen extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.circle, color: Color(0xFF8BE0B0), size: 7),
+                    Icon(
+                      Icons.circle,
+                      color: Color(0xFF8BE0B0),
+                      size: 7,
+                    ),
                     SizedBox(width: 6),
                     Text(
                       'Dữ liệu thời tiết',
@@ -677,6 +750,9 @@ class OverviewScreen extends StatelessWidget {
         itemCount: items.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
+          final colorScheme = Theme
+              .of(context)
+              .colorScheme;
           final item = items[index];
           final isFirst = index == 0;
 
@@ -687,10 +763,14 @@ class OverviewScreen extends StatelessWidget {
               vertical: 11,
             ),
             decoration: BoxDecoration(
-              color: isFirst ? AppColors.blue : Colors.white,
+              color: isFirst
+                  ? AppColors.blue
+                  : colorScheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isFirst ? AppColors.blue : const Color(0xFFE8EDF4),
+                color: isFirst
+                    ? AppColors.blue
+                    : colorScheme.outlineVariant,
               ),
               boxShadow: isFirst
                   ? [
@@ -708,20 +788,22 @@ class OverviewScreen extends StatelessWidget {
                 Text(
                   _hourText(item.forecastTime.toLocal()),
                   style: TextStyle(
-                    color: isFirst ? Colors.white70 : const Color(0xFF8793A5),
+                    color: isFirst
+                        ? Colors.white70
+                        : colorScheme.onSurfaceVariant,
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Icon(
                   Icons.device_thermostat_outlined,
-                  color: isFirst ? Colors.white : AppColors.blue,
+                  color: isFirst ? Colors.white : colorScheme.primary,
                   size: 24,
                 ),
                 Text(
                   _temperatureText(item.predictedTemperature),
                   style: TextStyle(
-                    color: isFirst ? Colors.white : const Color(0xFF172B4D),
+                    color: isFirst ? Colors.white : colorScheme.onSurface,
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),

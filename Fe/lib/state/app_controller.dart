@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../models/weather_models.dart';
 import '../services/api_service.dart';
@@ -8,20 +8,26 @@ class AppController extends ChangeNotifier {
   final ApiService api;
   final LocalStore store;
 
-  AppController({ApiService? api, LocalStore? store})
-    : api = api ?? ApiService(),
-      store = store ?? LocalStore();
+  AppController({
+    ApiService? api,
+    LocalStore? store,
+  })
+      : api = api ?? ApiService(),
+        store = store ?? LocalStore();
 
-  // Danh sách tỉnh/thành phố
+  // =========================
+  // DỮ LIỆU TỈNH THÀNH
+  // =========================
+
   List<Province> provinces = [];
-
-  // Danh sách tỉnh/thành phố đã lưu
   List<int> savedIds = [];
-
   int? selectedId;
 
-  // Dữ liệu dự báo theo mã tỉnh
   final Map<int, ForecastSnapshot> forecasts = {};
+
+  // =========================
+  // TRẠNG THÁI ỨNG DỤNG
+  // =========================
 
   bool loadingProvinces = false;
   bool refreshing = false;
@@ -32,57 +38,118 @@ class AppController extends ChangeNotifier {
   bool connectionError = false;
   bool noWeatherData = false;
 
+  // =========================
+  // CÀI ĐẶT
+  // =========================
+
   bool autoRefresh = true;
   bool localWeather = false;
   bool showWidget = true;
 
   String unit = '°C';
 
-  // Cập nhật đơn vị nhiệt độ
-  void setUnit(String value) {
-    if (unit == value) return;
-    unit = value;
-    notifyListeners();
-  }
+  // Chế độ giao diện.
+  ThemeMode themeMode = ThemeMode.system;
 
-  // Bật/tắt tự động làm mới
-  void setAutoRefresh(bool value) {
-    if (autoRefresh == value) return;
-    autoRefresh = value;
-    notifyListeners();
-  }
+  // =========================
+  // GETTERS
+  // =========================
 
-  // Bật/tắt thời tiết vị trí hiện tại
-  void setLocalWeather(bool value) {
-    if (localWeather == value) return;
-    localWeather = value;
-    notifyListeners();
-  }
-
-  // Bật/tắt hiển thị tiện ích
-  void setShowWidget(bool value) {
-    if (showWidget == value) return;
-    showWidget = value;
-    notifyListeners();
-  }
-
-  // Tỉnh/thành phố đang được chọn
   Province? get selectedProvince {
     for (final province in provinces) {
       if (province.provinceId == selectedId) {
         return province;
       }
     }
+
     return null;
   }
 
-  // Dự báo của tỉnh đang chọn
   ForecastSnapshot? get selectedForecast {
     if (selectedId == null) return null;
     return forecasts[selectedId];
   }
 
-  // Kiểm tra lỗi kết nối
+  // =========================
+  // CÀI ĐẶT GIAO DIỆN
+  // =========================
+
+  Future<void> loadThemeMode() async {
+    final savedMode = await store.getThemeMode();
+
+    themeMode = switch (savedMode) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+
+    notifyListeners();
+  }
+
+  Future<void> setThemeMode(ThemeMode value) async {
+    if (themeMode == value) return;
+
+    themeMode = value;
+
+    final savedMode = switch (value) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+
+    await store.saveThemeMode(savedMode);
+
+    notifyListeners();
+  }
+
+  // =========================
+  // CÀI ĐẶT ĐƠN VỊ NHIỆT ĐỘ
+  // =========================
+
+  void setUnit(String value) {
+    if (unit == value) return;
+
+    unit = value;
+    notifyListeners();
+  }
+
+  // =========================
+  // CÀI ĐẶT TỰ ĐỘNG LÀM MỚI
+  // =========================
+
+  void setAutoRefresh(bool value) {
+    if (autoRefresh == value) return;
+
+    autoRefresh = value;
+    notifyListeners();
+  }
+
+  // =========================
+  // CÀI ĐẶT VỊ TRÍ HIỆN TẠI
+  // =========================
+
+  void setLocalWeather(bool value) {
+    if (localWeather == value) return;
+
+    localWeather = value;
+    notifyListeners();
+  }
+
+  // =========================
+  // CÀI ĐẶT TIỆN ÍCH
+  // =========================
+
+  void setShowWidget(bool value) {
+    if (showWidget == value) return;
+
+    showWidget = value;
+    notifyListeners();
+  }
+
+  // =========================
+  // KIỂM TRA LỖI KẾT NỐI
+  // =========================
+
   bool _isConnectionError(Object error) {
     if (error is ApiException) {
       return error.errorCode == 'CONNECTION_ERROR' ||
@@ -98,7 +165,10 @@ class AppController extends ChangeNotifier {
         message.contains('request timeout');
   }
 
-  // Kiểm tra dữ liệu dự báo hợp lệ
+  // =========================
+  // KIỂM TRA DỮ LIỆU DỰ BÁO
+  // =========================
+
   bool _isValidForecast(ForecastSnapshot forecast) {
     final temperature = forecast.currentWeather.temperature;
 
@@ -111,24 +181,29 @@ class AppController extends ChangeNotifier {
     }
 
     return forecast.forecasts.every(
-      (item) => item.predictedTemperature.isFinite,
+          (item) => item.predictedTemperature.isFinite,
     );
   }
 
-  // Khởi tạo ứng dụng
-  // Ưu tiên khôi phục cache trước khi gọi Backend
+  // =========================
+  // KHỞI TẠO ỨNG DỤNG
+  // =========================
+
   Future<void> initialize() async {
     try {
-      // 1. Khôi phục danh sách địa điểm đã lưu
+      // 0. Khôi phục chế độ giao diện.
+      await loadThemeMode();
+
+      // 1. Khôi phục danh sách địa điểm đã lưu.
       savedIds = await store.getSavedIds();
 
-      // 2. Khôi phục tỉnh đang được chọn
+      // 2. Khôi phục tỉnh đang được chọn.
       selectedId = await store.getSelectedId();
 
-      // 3. Khôi phục danh sách tỉnh từ cache
+      // 3. Khôi phục danh sách tỉnh từ cache.
       provinces = await store.getProvinces();
 
-      // 4. Khôi phục dữ liệu dự báo từ cache
+      // 4. Khôi phục dữ liệu dự báo từ cache.
       final idsToRestore = <int>{
         ...savedIds,
         if (selectedId != null) selectedId!,
@@ -142,11 +217,12 @@ class AppController extends ChangeNotifier {
         }
       }
 
-      // 5. Khôi phục tỉnh đang chọn
+      // 5. Khôi phục tỉnh đang chọn.
       if (provinces.isNotEmpty) {
-        final isSelectedValid =
-            selectedId != null &&
-            provinces.any((province) => province.provinceId == selectedId);
+        final isSelectedValid = selectedId != null &&
+            provinces.any(
+                  (province) => province.provinceId == selectedId,
+            );
 
         if (!isSelectedValid) {
           selectedId = provinces.first.provinceId;
@@ -154,12 +230,15 @@ class AppController extends ChangeNotifier {
 
         final currentId = selectedId!;
 
-        // Loại bỏ ID không còn trong danh sách tỉnh đã cache
+        // Loại bỏ ID không còn trong danh sách tỉnh.
         savedIds.removeWhere(
-          (id) => !provinces.any((province) => province.provinceId == id),
+              (id) =>
+          !provinces.any(
+                (province) => province.provinceId == id,
+          ),
         );
 
-        // Đảm bảo tỉnh đang chọn nằm trong danh sách đã lưu
+        // Đảm bảo tỉnh đang chọn nằm trong danh sách đã lưu.
         if (!savedIds.contains(currentId)) {
           savedIds.insert(0, currentId);
         }
@@ -170,21 +249,22 @@ class AppController extends ChangeNotifier {
         selectedId = savedIds.first;
       }
 
-      // Hiển thị cache ngay sau khi khôi phục
+      // Hiển thị cache ngay sau khi khôi phục.
       if (selectedForecast != null) {
         status = 'Đang hiển thị dữ liệu đã lưu';
       }
 
       notifyListeners();
 
-      // 6. Thử tải danh sách tỉnh mới từ Backend
+      // 6. Tải danh sách tỉnh mới từ Backend.
       await loadProvinces();
 
-      // 7. Nếu có danh sách tỉnh, đồng bộ lại lựa chọn
+      // 7. Đồng bộ lại lựa chọn sau khi tải tỉnh.
       if (provinces.isNotEmpty) {
-        final isSelectedValid =
-            selectedId != null &&
-            provinces.any((province) => province.provinceId == selectedId);
+        final isSelectedValid = selectedId != null &&
+            provinces.any(
+                  (province) => province.provinceId == selectedId,
+            );
 
         if (!isSelectedValid) {
           selectedId = provinces.first.provinceId;
@@ -193,7 +273,10 @@ class AppController extends ChangeNotifier {
         final currentId = selectedId!;
 
         savedIds.removeWhere(
-          (id) => !provinces.any((province) => province.provinceId == id),
+              (id) =>
+          !provinces.any(
+                (province) => province.provinceId == id,
+          ),
         );
 
         if (!savedIds.contains(currentId)) {
@@ -204,13 +287,15 @@ class AppController extends ChangeNotifier {
         await store.setSelectedId(currentId);
       }
 
-      // 8. Cập nhật dự báo mới nếu có tỉnh đang chọn
+      // 8. Cập nhật dự báo tỉnh đang chọn.
       if (selectedId != null) {
         await refreshSelected();
 
-        // Chỉ đồng bộ các địa điểm khác khi cập nhật tỉnh
-        // đang chọn thành công.
-        if (!connectionError && !noWeatherData && selectedForecast != null) {
+        // Chỉ đồng bộ các địa điểm khác khi cập nhật
+        // tỉnh đang chọn thành công.
+        if (!connectionError &&
+            !noWeatherData &&
+            selectedForecast != null) {
           await refreshSavedCities();
         }
       } else if (provinces.isEmpty) {
@@ -221,14 +306,19 @@ class AppController extends ChangeNotifier {
       error = e.toString();
       connectionError = _isConnectionError(e);
       status = 'Không thể cập nhật dữ liệu thời tiết';
+
       notifyListeners();
     }
   }
 
-  // Tải danh sách tỉnh/thành phố từ Backend
+  // =========================
+  // TẢI DANH SÁCH TỈNH THÀNH
+  // =========================
+
   Future<void> loadProvinces() async {
     loadingProvinces = true;
     error = null;
+
     notifyListeners();
 
     try {
@@ -244,7 +334,7 @@ class AppController extends ChangeNotifier {
 
       provinces = result;
 
-      // Lưu danh sách tỉnh mới vào cache
+      // Lưu danh sách tỉnh mới vào cache.
       await store.saveProvinces(provinces);
 
       connectionError = false;
@@ -264,9 +354,14 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  // Chọn tỉnh/thành phố
+  // =========================
+  // CHỌN TỈNH THÀNH
+  // =========================
+
   Future<void> selectProvince(int id) async {
-    final exists = provinces.any((province) => province.provinceId == id);
+    final exists = provinces.any(
+          (province) => province.provinceId == id,
+    );
 
     if (!exists) return;
 
@@ -279,11 +374,12 @@ class AppController extends ChangeNotifier {
     await store.saveIds(savedIds);
     await store.setSelectedId(id);
 
-    // Hiển thị dữ liệu cache trước
+    // Hiển thị dữ liệu cache trước.
     final cached = forecasts[id] ?? await store.getForecast(id);
 
     if (cached != null && _isValidForecast(cached)) {
       forecasts[id] = cached;
+      noWeatherData = false;
       status = 'Đang hiển thị dữ liệu đã lưu';
     } else {
       noWeatherData = true;
@@ -291,11 +387,14 @@ class AppController extends ChangeNotifier {
 
     notifyListeners();
 
-    // Sau đó thử cập nhật dữ liệu mới
+    // Sau đó thử cập nhật dữ liệu mới.
     await refreshSelected();
   }
 
-  // Thêm tỉnh/thành phố vào danh sách yêu thích
+  // =========================
+  // THÊM ĐỊA ĐIỂM
+  // =========================
+
   Future<void> addProvince(int id) async {
     if (!savedIds.contains(id)) {
       savedIds.add(id);
@@ -305,7 +404,10 @@ class AppController extends ChangeNotifier {
     await selectProvince(id);
   }
 
-  // Cập nhật dự báo tỉnh đang chọn
+  // =========================
+  // CẬP NHẬT DỰ BÁO TỈNH ĐANG CHỌN
+  // =========================
+
   Future<void> refreshSelected() async {
     final id = selectedId;
 
@@ -325,17 +427,16 @@ class AppController extends ChangeNotifier {
     try {
       final result = await api.createForecast(id);
 
-      // Không ghi đè cache nếu dữ liệu mới không hợp lệ
+      // Không ghi đè cache nếu dữ liệu mới không hợp lệ.
       if (!_isValidForecast(result)) {
         noWeatherData = !forecasts.containsKey(id);
-
         status = 'Không thể cập nhật dữ liệu thời tiết';
         return;
       }
 
       forecasts[id] = result;
 
-      // Chỉ lưu dữ liệu mới khi đã kiểm tra hợp lệ
+      // Lưu dự báo theo ID tỉnh.
       await store.saveForecast(id, result);
 
       connectionError = false;
@@ -345,7 +446,7 @@ class AppController extends ChangeNotifier {
       error = e.toString();
       connectionError = _isConnectionError(e);
 
-      // Giữ nguyên dữ liệu cache nếu API lỗi
+      // Giữ nguyên dữ liệu cache nếu API lỗi.
       noWeatherData = !forecasts.containsKey(id);
 
       status = 'Không thể cập nhật dữ liệu thời tiết';
@@ -355,7 +456,10 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  // Đồng bộ dự báo của các địa điểm đã lưu
+  // =========================
+  // ĐỒNG BỘ CÁC ĐỊA ĐIỂM ĐÃ LƯU
+  // =========================
+
   Future<void> refreshSavedCities() async {
     if (savedIds.isEmpty) return;
 
@@ -375,7 +479,10 @@ class AppController extends ChangeNotifier {
 
         forecasts[item.provinceId] = forecast;
 
-        await store.saveForecast(item.provinceId, forecast);
+        await store.saveForecast(
+          item.provinceId,
+          forecast,
+        );
       }
 
       notifyListeners();
@@ -384,7 +491,10 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  // Xóa tỉnh/thành phố khỏi danh sách yêu thích
+  // =========================
+  // XÓA ĐỊA ĐIỂM
+  // =========================
+
   Future<void> removeProvince(int id) async {
     if (savedIds.length <= 1) return;
 
@@ -398,6 +508,10 @@ class AppController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // =========================
+  // GIẢI PHÓNG TÀI NGUYÊN
+  // =========================
 
   @override
   void dispose() {

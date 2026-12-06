@@ -128,4 +128,16 @@ class LocalStore {
       return null;
     }
   }
+
+  static const _themeModeKey = 'theme_mode';
+
+  Future<String?> getThemeMode() async {
+    return (await SharedPreferences.getInstance())
+        .getString(_themeModeKey);
+  }
+
+  Future<void> saveThemeMode(String value) async {
+    await (await SharedPreferences.getInstance())
+        .setString(_themeModeKey, value);
+  }
 }

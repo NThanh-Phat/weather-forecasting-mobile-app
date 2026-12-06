@@ -1,23 +1,34 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
 
 class EmptyDataCard extends StatelessWidget {
   final String message;
 
-  const EmptyDataCard({required this.message});
+  const EmptyDataCard({
+    super.key,
+    required this.message,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme
+        .of(context)
+        .colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: AppColors.lineColor),
+        border: Border.all(
+          color: colorScheme.outlineVariant,
+        ),
       ),
       child: Text(
         message,
-        style: const TextStyle(color: Colors.black54, fontSize: 12),
+        style: TextStyle(
+          color: colorScheme.onSurfaceVariant,
+          fontSize: 12,
+        ),
       ),
     );
   }

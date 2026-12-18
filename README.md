@@ -1,56 +1,56 @@
-# weather-forecasting-mobile-app
+# VietWeather – Hệ thống dự báo nhiệt độ thời tiết tại Việt Nam
 
-# ML - Đồ án 4: Dự báo nhiệt độ bằng GRU
+## 1. Giới thiệu
 
-## 1. Mục tiêu
+VietWeather là hệ thống dự báo nhiệt độ thời tiết tại Việt Nam, ứng dụng mô hình Deep Learning đã được huấn luyện để dự báo nhiệt độ trong 24 giờ tiếp theo.
 
-Sử dụng mô hình GRU đã huấn luyện trong Đồ án 3
-để dự báo nhiệt độ 24 giờ tiếp theo.
+Hệ thống được xây dựng theo kiến trúc gồm ứng dụng di động, Backend API và thành phần xử lý dự báo bằng Machine Learning.
 
-Không huấn luyện lại mô hình trong Đồ án 4.
+## 2. Công nghệ sử dụng
 
-## 2. Thành phần
+- **Frontend:** Flutter, Dart.
+- **Backend:** ASP.NET Core Web API, C#.
+- **Database:** SQL Server.
+- **Machine Learning:** Python, TensorFlow/Keras, GRU.
+- **Weather Data:** Open-Meteo API.
 
-- Python và TensorFlow/Keras
-- Open-Meteo API
-- pandas và NumPy
-- Scikit-learn scaler
+## 3. Kiến trúc hệ thống
 
-## 3. Mô hình và scaler
+```text
+Flutter Mobile App
+        |
+        v
+ASP.NET Core Web API
+        |
+        +------ SQL Server
+        |
+        v
+Python ML API
+        |
+        +------ Open-Meteo API
+        |
+        +------ GRU Model
+```
 
-Đặt các file gốc tại:
+## 4. Các thành phần dự án
 
-- models/GRU.keras
-- scalers/scaler.pkl
+| Thành phần | Thư mục | Mô tả |
+|---|---|---|
+| Frontend | Fe/ | Ứng dụng di động Flutter |
+| Backend | Be/ | Xử lý API và dữ liệu hệ thống |
+| Machine Learning | ML/ | Xử lý dữ liệu và dự báo nhiệt độ bằng GRU |
 
-Không thay file GRU bằng LSTM đổi tên.
-Không fit lại scaler bằng dữ liệu Open-Meteo.
+## 5. Hướng dẫn cài đặt và chạy
 
-## 4. Chạy dự báo
+Mỗi thành phần có tài liệu hướng dẫn cài đặt và chạy riêng:
 
-Cài đặt thư viện:
+- Frontend: xem `Fe/README.md`.
+- Backend: xem `Be/README.md`.
+- Machine Learning: xem `ML/README.md`.
 
-    pip install -r requirements.txt
+## 6. Lưu ý
 
-Chạy:
-
-    python scripts/predict.py
-
-Kết quả mặc định được lưu tại:
-
-    forecast_gru_24h.csv
-
-## 5. Kiểm thử
-
-    python -m unittest discover -s tests -v
-
-## 6. Trước khi tích hợp backend
-
-Cần xác minh:
-
-1. Input shape của GRU.
-2. Output shape của GRU.
-3. Đúng scaler đã dùng khi huấn luyện GRU.
-4. Thứ tự chính xác của 54 features.
-5. Đơn vị của Humidity và Wind_Speed.
-6. Đầu ra mục tiêu có phải nhiệt độ °C chưa chuẩn hóa hay không.
+- Mô hình GRU được kế thừa từ Đồ án 3.
+- Không huấn luyện lại mô hình trong Đồ án 4.
+- Sử dụng scaler gốc đã được sử dụng trong quá trình huấn luyện.
+- Không tự ý thay đổi thứ tự hoặc số lượng đặc trưng đầu vào của mô hình.

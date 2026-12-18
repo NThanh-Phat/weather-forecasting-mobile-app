@@ -343,7 +343,7 @@ class OverviewScreen extends StatelessWidget {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-              'Không thể cập nhật dữ liệu thời tiết. Đang hiển thị dữ liệu đã lưu.',
+              'Không thể cập nhật dữ liệu thời tiết.',
               style: TextStyle(
                 color: colorScheme.onErrorContainer,
                 fontSize: 11,

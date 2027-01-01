@@ -1,4 +1,8 @@
-- Python và TensorFlow/Keras
+- Python
+- TensorFlow / Keras
+- pandas
+- NumPy
+- Scikit-learn (StandardScaler)
 - Open-Meteo API
-- pandas và NumPy
-- Scikit-learn scaler
+- FastAPI
+- Uvicorn
